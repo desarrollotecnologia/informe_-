@@ -1,0 +1,12 @@
+# Lotes del indicador lote especial. Una línea por código.
+# El resto del informe lee todo el inventario de Colbeef.
+# Si uno de estos lotes se acaba, deja de salir. Si no queda ninguno, el indicador se retira.
+160826-CCF-1
+180826-CCF-1
+180826-CCF-2
+190826-CCF-1
+190826-CCF-2
+190826-CCF-3
+200826-CCF-1
+210826-CCF-2
+240826-CCF-1

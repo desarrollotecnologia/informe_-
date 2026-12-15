@@ -1,0 +1,8 @@
+# Un correo por línea. Las líneas con # se ignoran.
+# El mensaje sale de no-responder-sirt@colbeef.com.co.
+gerencia.comercial@colbeef.com
+aux.servicioalcliente@colbeef.com
+director.planta@colbeef.com
+gerencia.general@colbeef.com
+desarrollo.tecnologia@colbeef.com
+director.controller@colbeef.com

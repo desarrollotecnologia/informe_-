@@ -1,0 +1,5 @@
+# Un correo por línea. Las líneas con # se ignoran.
+# La respuesta del destinatario llega a director.controller@colbeef.com
+# (remitente y Reply-To), no a quien reenvíe el mensaje.
+#
+# director.controller@colbeef.com
