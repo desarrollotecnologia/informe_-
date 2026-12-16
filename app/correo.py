@@ -11,7 +11,7 @@ from pathlib import Path
 from app.config import Config
 
 
-def enviar(cfg: Config, destinatarios: list[str], asunto: str, html: str, texto: str, pdf: Path) -> None:
+def enviar(cfg: Config, destinatarios: list[str], asunto: str, html: str, texto: str, pdfs: list[Path]) -> None:
     if not cfg.smtp_listo:
         raise RuntimeError(
             "Falta SMTP_HOST, SMTP_USER o SMTP_PASSWORD en .env. "
@@ -29,12 +29,13 @@ def enviar(cfg: Config, destinatarios: list[str], asunto: str, html: str, texto:
     mensaje["Reply-To"] = cfg.smtp_from
     mensaje.set_content(texto)
     mensaje.add_alternative(html, subtype="html")
-    mensaje.add_attachment(
-        pdf.read_bytes(),
-        maintype="application",
-        subtype="pdf",
-        filename=pdf.name,
-    )
+    for pdf in pdfs:
+        mensaje.add_attachment(
+            pdf.read_bytes(),
+            maintype="application",
+            subtype="pdf",
+            filename=pdf.name,
+        )
 
     if cfg.smtp_port == 465 and not cfg.smtp_use_tls:
         contexto = ssl.create_default_context()

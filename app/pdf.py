@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import tempfile
 from pathlib import Path
 
 _NAVEGADORES = (
@@ -27,17 +28,21 @@ def html_a_pdf(html: Path, pdf: Path) -> Path:
         pdf.unlink()
 
     origen = html.as_uri()
-    comando = [
-        str(_navegador()),
-        "--headless=new",
-        "--disable-gpu",
-        "--no-first-run",
-        "--no-default-browser-check",
-        "--no-pdf-header-footer",
-        f"--print-to-pdf={pdf}",
-        origen,
-    ]
-    proceso = subprocess.run(comando, capture_output=True, text=True, timeout=90)
+    with tempfile.TemporaryDirectory(prefix="chrome-pdf-") as perfil:
+        comando = [
+            str(_navegador()),
+            "--headless=new",
+            "--disable-gpu",
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--no-pdf-header-footer",
+            f"--user-data-dir={perfil}",
+            f"--print-to-pdf={pdf}",
+            origen,
+        ]
+        proceso = subprocess.run(comando, capture_output=True, text=True, timeout=90)
     if not pdf.exists() or pdf.stat().st_size < 1000 or pdf.read_bytes()[:4] != b"%PDF":
         detalle = (proceso.stderr or proceso.stdout or "").strip()
         raise RuntimeError(f"No se pudo crear el PDF. {detalle}")

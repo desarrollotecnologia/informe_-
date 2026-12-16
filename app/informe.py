@@ -158,9 +158,9 @@ def _kpi(titulo: str, valor: str, accion: str, pie: str, fondo: str, tinta: str,
     linea = f'<div style="margin-top:2px;font-size:13px;{accion_estilo}">{accion}</div>' if accion else ""
     return f"""
     <td width="{ancho}" valign="top" style="padding:0 6px;">
-      <div style="{caja}border-radius:14px;padding:14px 16px 12px;min-height:112px;">
+      <div style="{caja}border-radius:14px;padding:8px 12px 8px;min-height:78px;">
         <div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;{etiqueta}">{_esc(titulo)}</div>
-        <div style="margin-top:8px;font-size:28px;line-height:1;font-weight:800;letter-spacing:-.03em;">{_esc(valor)}</div>
+        <div style="margin-top:4px;font-size:24px;line-height:1;font-weight:800;letter-spacing:-.03em;">{_esc(valor)}</div>
         {linea}
         <div style="margin-top:8px;font-size:11px;line-height:1.35;{pie_estilo}">{pie}</div>
       </div>
@@ -292,6 +292,42 @@ def _texto_lote(datos: dict, lote_kg: float, cortes: float, total: float, lote_t
     return base
 
 
+def _canales_corrales(datos: dict) -> str:
+    canales = datos.get("canales")
+    corrales = datos.get("corrales")
+    if not canales or not corrales:
+        return ""
+    total = datos["kg_total"]
+    if canales["piezas"]:
+        canales_num = f'{canales["piezas"]} · {kg(canales["kg"])} kg'
+    else:
+        canales_num = "Sin medias canales en cava"
+    canales_pie = canales.get("aviso") or f"Propietario Colbeef. No entra en los {kg(total)} kg."
+    if corrales["animales"]:
+        corrales_num = f'{corrales["animales"]} · {kg(corrales["kg"])} kg en pie'
+        nombres = ", ".join(item[0] for item in corrales.get("corrales") or [])
+        corrales_pie = corrales.get("aviso") or ("Propietario Colbeef. " + nombres).strip()
+    else:
+        corrales_num = "0 · sin animales en corral"
+        corrales_pie = corrales.get("aviso") or "Propietario Colbeef."
+    caja = (
+        "border-radius:12px;padding:8px 12px;"
+    )
+    return f"""
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:10px;"><tr>
+    <td width="50%" style="padding-right:6px;"><div style="background:#e7efe9;{caja}">
+      <div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:#1b4332;">Medias canales en inventario</div>
+      <div style="font-size:18px;font-weight:800;color:#1b4332;">{_esc(canales_num)}</div>
+      <div style="font-size:11px;color:#5f6f68;">{_esc(canales_pie)}</div>
+    </div></td>
+    <td width="50%" style="padding-left:6px;"><div style="background:#e7f5ee;{caja}">
+      <div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:#1b4332;">Animales en corrales</div>
+      <div style="font-size:18px;font-weight:800;color:#1b4332;">{_esc(corrales_num)}</div>
+      <div style="font-size:11px;color:#5f6f68;">{_esc(corrales_pie)}</div>
+    </div></td>
+  </tr></table>"""
+
+
 def render(datos: dict) -> str:
     total = datos["kg_total"]
     cortes = datos["kg_cortes"]
@@ -324,7 +360,7 @@ def render(datos: dict) -> str:
 
     distribucion = [
         ("Cortes de carne", datos["kg_cortes"]),
-        ("Aprovechamientos", datos["kg_aprovechamientos"]),
+        ("Subproductos", datos["kg_aprovechamientos"]),
         ("Coproductos", datos["kg_coproductos"]),
     ]
     filas_dist = []
@@ -578,7 +614,7 @@ def render(datos: dict) -> str:
     .banda-meta {{ margin-top: 2px; font-size: 12px; color: #5f6f68; }}
     .banda-kg {{ font-size: 26px; line-height: 1; font-weight: 800; color: #1b3a32; white-space: nowrap; }}
     .llamado {{ margin-top: 8px; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.45; color: #24312c; }}
-    .conciliacion {{ margin-top: 10px; padding: 12px 14px; background: #e7f5ee; border-radius: 12px; font-size: 12.5px; line-height: 1.45; color: #1c2b24; }}
+    .conciliacion {{ margin-top: 8px; padding: 8px 12px; background: #e7f5ee; border-radius: 12px; font-size: 12.5px; line-height: 1.35; color: #1c2b24; break-inside: avoid; page-break-inside: avoid; }}
     .nota {{ margin-top: 14px; padding: 14px 16px; background: #e7f5ee; border-radius: 12px; color: #1c2b24; font-size: 13px; line-height: 1.5; break-inside: avoid; page-break-inside: avoid; }}
     .reglas {{ margin-top: 12px; font-size: 11px; line-height: 1.45; color: #6b7a73; }}
   </style>
@@ -612,7 +648,8 @@ def render(datos: dict) -> str:
     {tarjeta_lote}
     {_kpi("Rojo · vencido", kg(vencido) + " kg", "Retiro de venta", pct(vencido, cortes) + " de cortes · " + pct(vencido, total) + " del total", "#fdecee", "#b42318", "#b42318", ancho=ancho_kpi)}
   </tr></table>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:16px;"><tr>
+  {_canales_corrales(datos)}
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:8px;"><tr>
     <td width="50%" valign="top" style="padding-right:10px;">
       <div class="bloque-titulo">Distribución por producto</div>
       <div class="bloque-ayuda">Cada barra se lee contra el total de la cava.</div>
@@ -620,18 +657,18 @@ def render(datos: dict) -> str:
     </td>
     <td width="50%" valign="top" style="padding-left:10px;">
       <div class="bloque-titulo">Estado térmico identificado</div>
-      <div class="bloque-ayuda">Congelado y refrigerado salen de la conservación registrada en SIRT.</div>
+      <div class="bloque-ayuda">Congelado y refrigerado salen de la conservación registrada en SIRT. Los coproductos no entran en este cuadro.</div>
       {_tabla(["Categoría o estado", "kg", "% del total"], filas_termico)}
     </td>
   </tr></table>
   <div class="conciliacion">
     <strong>Conciliación del peso en cava.</strong>
-    Cortes {kg(cortes)} kg ({pct(cortes, total)}). Aprovechamientos {kg(datos["kg_aprovechamientos"])} kg ({pct(datos["kg_aprovechamientos"], total)}). Coproductos {kg(datos["kg_coproductos"])} kg ({pct(datos["kg_coproductos"], total)}).
+    Cortes {kg(cortes)} kg ({pct(cortes, total)}). Subproductos {kg(datos["kg_aprovechamientos"])} kg ({pct(datos["kg_aprovechamientos"], total)}). Coproductos {kg(datos["kg_coproductos"])} kg ({pct(datos["kg_coproductos"], total)}).
     Corte del {fecha_larga(datos["hoy"])}{(" · " + hora) if hora else ""}.
   </div>
   </td></tr>
   <tr class="corta"><td>
-        {_seccion("Alertas y prioridades", "Semáforo de rotación", "Verde: 15 días o más. Amarillo: más de 8 y menos de 15. Naranja: más de 0 y menos de 8. Rojo: menos de 0, ya vencido. El verde de toda la cava suma esos cortes, los aprovechamientos en la misma franja y los coproductos." + nota_fecha, salto=True)}
+        {_seccion("Alertas y prioridades", "Semáforo de rotación", "Verde: 15 días o más. Amarillo: más de 8 y menos de 15. Naranja: más de 0 y menos de 8. Rojo: 0 días o menos, ya vencido. El verde de toda la cava suma esos cortes, los subproductos en la misma franja y los coproductos." + nota_fecha, salto=True)}
   {_tabla(["Estado", "kg en cortes", "% cortes", "kg en cava", "% del total", "Decisión"], filas_sem)}
   {_seccion("Alertas y prioridades", "Vencidos que salen de la oferta", "Calidad y Cavas segregan, bloquean la venta y documentan la baja.")}
   {_tabla(["Corte y condición", "kg", "% de vencidos", "% de cortes", "% del total"], vencido_filas)}
@@ -643,10 +680,10 @@ def render(datos: dict) -> str:
   </td></tr>
   {bloque_lote}
   <tr class="corta"><td>
-  {_seccion("Aprovechamientos y coproductos", "Qué se puede ofrecer por referencia", "Los aprovechamientos salen de SIRT. Los coproductos son el stock real del Inventario de Subproductos. Carne industrial se muestra también en cero.", salto=True)}
+  {_seccion("Subproductos y coproductos", "Qué se puede ofrecer por referencia", "Los subproductos salen de SIRT. Los coproductos son el stock real del Inventario de Subproductos. Carne industrial se muestra también en cero.", salto=True)}
   <div class="banda" style="background:#e7f5ee;">
     <div>
-      <div class="banda-titulo" style="color:#1b4332;">Producto cárnico comestible</div>
+      <div class="banda-titulo" style="color:#1b4332;">Subproductos</div>
       <div class="banda-meta">{pct(datos["kg_aprovechamientos"], datos["kg_aprovechamientos"])} de la categoría · {pct(datos["kg_aprovechamientos"], total)} del total</div>
     </div>
     <div class="banda-kg">{kg(datos["kg_aprovechamientos"])} kg</div>
@@ -673,7 +710,7 @@ def render(datos: dict) -> str:
       Regla de stock: solo el propietario COLBEEF S.A.S, con todo su inventario en cava. Última caja sin fecha de despacho. Congelado de los últimos {datos["dias_inventario"]} días. Refrigerado de los últimos {datos["dias_refrigerado"]} días. El lote especial usa solo los lotes señalados y se retira cuando ya no tienen saldo.
       Coproductos: stock real del Inventario de Subproductos. El ingreso y el ajuste suman; la salida y la merma restan.
       Las participaciones se redondean a dos decimales y los kilos al entero más cercano.
-      Responder a este correo llega a director.controller@colbeef.com.
+      Este mensaje se envía automáticamente desde SIRT Colbeef.
     </div>
   </div>
   </td></tr>
@@ -688,10 +725,10 @@ def texto_plano(datos: dict) -> str:
     lineas = [
         f"PORTAFOLIO COMERCIAL - VITRINA COLBEEF · {fecha_larga(datos['hoy'])}",
         f"Total {kg(total)} kg.",
-        f"Cortes {kg(datos['kg_cortes'])} kg. Aprovechamientos {kg(datos['kg_aprovechamientos'])} kg. Coproductos {kg(datos['kg_coproductos'])} kg.",
+        f"Cortes {kg(datos['kg_cortes'])} kg. Subproductos {kg(datos['kg_aprovechamientos'])} kg. Coproductos {kg(datos['kg_coproductos'])} kg.",
         f"Rojo {_suma(datos['vencidos']):.0f} kg. Naranja {_suma(datos['criticos']):.0f} kg. Amarillo {_suma(datos['preventivos']):.0f} kg. Lote especial {_suma(datos['lote']):.0f} kg.",
         "El informe completo va adjunto en PDF.",
-        "Responder este mensaje llega a director.controller@colbeef.com.",
+        "SIRT Colbeef. Este mensaje se envía automáticamente.",
     ]
     if datos["aviso_coproductos"]:
         lineas.append(datos["aviso_coproductos"])

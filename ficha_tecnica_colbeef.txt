@@ -1,0 +1,36 @@
+# Peso de los cortes de una res completa, en kg. Dato estático.
+# En este estudio "canal" significa res completa, no media canal.
+# Estos nombres son la ficha técnica Colbeef. Lo que no esté aquí es ficha específica.
+# El divisor del estudio es la suma de estas líneas: los kilos de una res.
+# Lista recibida el 16 de diciembre de 2026. D-TAPA DE PECHO no entra. D-PECHO queda en 8,4 kg.
+D-ALETA	2.2
+D-BOLA DE BRAZO	8.5
+D-BOLA DE PIERNA	10.7
+D-CADERA	10.8
+D-CAPÓN	5.1
+D-CENTRO DE PIERNA	17.6
+D-CHATA	9.1
+D-COGOTE	5.7
+D-CORREA	1.6
+D-COSTILLA	18.8
+D-DESCARGUE	15.2
+D-ENTRAÑA	1.0
+D-HERRADERO	10.1
+D-LOMO ANCHO	5.0
+D-LOMO DE BRAZO	2.9
+D-LOMO FINO	4.4
+D-MARTILLO	2.4
+D-MONEDA	1.3
+D-MORRILLO	4.5
+D-MURILLO	10.0
+D-NUDITOS DE COLA	1.3
+D-PALETERO	5.2
+D-PECHO	8.4
+D-PUNTA DE ANCA	3.2
+D-RASPA	2.9
+D-RECORTES	13.9
+D-SOBREBARRIGA DELGADA	2.8
+D-TAPA DE COGOTE	3.4
+D-TAPA DEL LOMO	2.6
+D-TORTUGA	3.1
+D-VACIO	3.5

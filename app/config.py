@@ -108,7 +108,7 @@ class Config:
 def cargar() -> Config:
     _cargar_env()
     dias = []
-    for parte in (os.environ.get("DIAS_ENVIO") or "1,2,3,4,5").split(","):
+    for parte in (os.environ.get("DIAS_ENVIO") or "1,2,3,4,5,6,7").split(","):
         parte = parte.strip()
         if parte.isdigit():
             dias.append(int(parte))
@@ -144,7 +144,7 @@ def cargar() -> Config:
         smtp_from=(os.environ.get("SMTP_FROM") or os.environ.get("SMTP_FROM_EMAIL") or "").strip(),
         smtp_from_name=(os.environ.get("SMTP_FROM_NAME") or "SIRT Colbeef").strip(),
         smtp_use_tls=use_tls,
-        hora_envio=(os.environ.get("HORA_ENVIO") or "07:30").strip(),
-        dias_envio=tuple(dias or [1, 2, 3, 4, 5]),
+        hora_envio=(os.environ.get("HORA_ENVIO") or "06:00").strip(),
+        dias_envio=tuple(dias or [1, 2, 3, 4, 5, 6, 7]),
         tolerancia_minutos=_entero("TOLERANCIA_MINUTOS", 20),
     )
