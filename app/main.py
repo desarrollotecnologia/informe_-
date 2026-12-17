@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from app.config import SALIDA, cargar, destinatarios
 from app.correo import enviar
-from app.hojas import render_compensacion, render_resumen
+from app.hojas import compensacion, render_compensacion, render_resumen
 from app.informe import _suma, fecha_larga, kg, render
 from app.pdf import html_a_pdf
 from app.vitrina import construir
@@ -28,52 +28,72 @@ def _asunto(datos: dict) -> str:
     return f"Portafolio comercial - Vitrina Colbeef · {fecha_larga(datos['hoy'])}"
 
 
-def _cuerpo_correo(datos: dict) -> str:
+def _canales(datos: dict) -> str:
     canales = datos["canales"]
+    if not canales["piezas"]:
+        return "0"
+    return f'{canales["piezas"]} medias, {kg(canales["kg"])} kg'
+
+
+def _corrales(datos: dict) -> str:
     corrales = datos["corrales"]
-    if canales["piezas"]:
-        texto_canales = f'{canales["piezas"]} medias canales, {kg(canales["kg"])} kg. No entran en el consolidado.'
-    else:
-        texto_canales = "Sin medias canales en cava. No entran en el consolidado."
-    if corrales["animales"]:
-        texto_corrales = f'{corrales["animales"]} animales, {kg(corrales["kg"])} kg en pie. No entran en el consolidado.'
-    else:
-        texto_corrales = "Sin animales en corral."
-    return f"""<!DOCTYPE html>
-<html lang="es"><body style="font-family:Calibri,Segoe UI,Arial,sans-serif;color:#1c2b24;">
-<p>Portafolio comercial del {fecha_larga(datos["hoy"])}.</p>
-<p>Inventario consolidado: {kg(datos["kg_total"])} kg.</p>
-<p>Rojo, prioridad de retiro: {kg(_suma(datos["vencidos"]))} kg.</p>
-<p>Naranja, liquidación inmediata: {kg(_suma(datos["criticos"]))} kg.</p>
-<p>Lote especial, campaña de congelados: {kg(_suma(datos["lote"]))} kg.</p>
-<p>Medias canales en inventario: {texto_canales}</p>
-<p>Animales en corrales: {texto_corrales}</p>
-<p>Archivos adjuntos:</p>
-<ul>
-<li>{NOMBRE_GENERAL}</li>
-<li>{NOMBRE_RESUMEN}</li>
-<li>{NOMBRE_COMPENSACION}</li>
-</ul>
-<p>SIRT Colbeef<br>Este mensaje se envía automáticamente.</p>
-</body></html>"""
+    if not corrales["animales"]:
+        return "0"
+    nombres = ", ".join(item[0] for item in corrales.get("corrales") or [])
+    texto = f'{corrales["animales"]} animales, {kg(corrales["kg"])} kg en pie'
+    if nombres:
+        texto = f"{texto}, {nombres}"
+    return texto
 
 
 def _texto(datos: dict) -> str:
-    canales = datos["canales"]
-    corrales = datos["corrales"]
+    estudio = compensacion(datos)
+    fecha = fecha_larga(datos["hoy"])
     return "\n".join([
-        f"Portafolio comercial - Vitrina Colbeef · {fecha_larga(datos['hoy'])}",
-        f"Inventario consolidado: {kg(datos['kg_total'])} kg.",
-        f"Rojo, prioridad de retiro: {kg(_suma(datos['vencidos']))} kg.",
-        f"Naranja, liquidación inmediata: {kg(_suma(datos['criticos']))} kg.",
-        f"Lote especial, campaña de congelados: {kg(_suma(datos['lote']))} kg.",
-        f"Medias canales: {canales['piezas']} piezas, {kg(canales['kg'])} kg.",
-        f"Corrales: {corrales['animales']} animales, {kg(corrales['kg'])} kg en pie.",
-        NOMBRE_GENERAL,
-        NOMBRE_RESUMEN,
-        NOMBRE_COMPENSACION,
-        "SIRT Colbeef. Este mensaje se envía automáticamente.",
+        "Buenos días.",
+        "",
+        f"Comparto el portafolio comercial de la vitrina Colbeef del {fecha}. "
+        "Van tres archivos: el general, con el detalle, el resumen de una página y la compensación.",
+        "",
+        "Para ver antes de abrirlos:",
+        "",
+        f"- Inventario consolidado: {kg(datos['kg_total'])} kg",
+        f"- Rojo, ya vencido: {kg(_suma(datos['vencidos']))} kg. Prioridad de retiro.",
+        f"- Naranja, menos de 8 días: {kg(_suma(datos['criticos']))} kg. Liquidación inmediata.",
+        f"- Lote especial: {kg(_suma(datos['lote']))} kg. Campaña de congelados.",
+        f"- Medias canales en inventario: {_canales(datos)}",
+        f"- Animales en corrales: {_corrales(datos)}",
+        f"- 10 % de compensación: {estudio['reses_10']} reses, {kg(estudio['kg_menor'])} kg. Cortes con menos de 200 kg.",
+        f"- 90 % de descompensación: {estudio['reses_90']} reses, {kg(estudio['kg_mayor'])} kg. Cortes con 200 kg o más.",
+        "",
+        "El producto, el semáforo y la conciliación están en los PDF.",
+        "",
+        "SIRT Colbeef",
+        "Este mensaje se envía automáticamente.",
     ])
+
+
+def _cuerpo_correo(datos: dict) -> str:
+    plano = _texto(datos)
+    bloques = []
+    lista = []
+    for linea in plano.splitlines():
+        if linea.startswith("- "):
+            lista.append(f"<li>{linea[2:]}</li>")
+            continue
+        if lista:
+            bloques.append("<ul>" + "".join(lista) + "</ul>")
+            lista = []
+        if linea:
+            bloques.append(f"<p>{linea}</p>")
+    if lista:
+        bloques.append("<ul>" + "".join(lista) + "</ul>")
+    cuerpo = "".join(bloques).replace("SIRT Colbeef</p>", "SIRT Colbeef<br>Este mensaje se envía automáticamente.</p>")
+    cuerpo = cuerpo.replace("<p>Este mensaje se envía automáticamente.</p>", "")
+    return f"""<!DOCTYPE html>
+<html lang="es"><body style="font-family:Calibri,Segoe UI,Arial,sans-serif;color:#1c2b24;font-size:15px;line-height:1.45;">
+{cuerpo}
+</body></html>"""
 
 
 def _guardar(html: str, nombre: str) -> Path:
