@@ -43,8 +43,8 @@ def _fecha(clave: str) -> date | None:
     return date(int(anio), int(mes), int(dia))
 
 
-def lotes() -> list[str]:
-    path = ROOT / "lotes.txt"
+def _codigos(nombre: str) -> list[str]:
+    path = ROOT / nombre
     if not path.exists():
         return []
     codigos: list[str] = []
@@ -54,6 +54,14 @@ def lotes() -> list[str]:
             continue
         codigos.append(linea)
     return codigos
+
+
+def lotes() -> list[str]:
+    return _codigos("lotes.txt")
+
+
+def lotes_yv() -> list[str]:
+    return _codigos("lotes_yv.txt")
 
 
 def destinatarios() -> list[str]:
@@ -86,6 +94,7 @@ class Config:
     dias_coproductos: int
     empresa_id: int
     lotes: tuple[str, ...]
+    lotes_yv: tuple[str, ...]
     lote_especial: date | None
     critico_hasta: int
     preventivo_hasta: int
@@ -134,6 +143,7 @@ def cargar() -> Config:
         dias_coproductos=_entero("DIAS_COPRODUCTOS", 21),
         empresa_id=_entero("EMPRESA_ID", 9999),
         lotes=tuple(lotes()),
+        lotes_yv=tuple(lotes_yv()),
         lote_especial=_fecha("LOTE_ESPECIAL_FECHA"),
         critico_hasta=_entero("CRITICO_HASTA", 6),
         preventivo_hasta=_entero("PREVENTIVO_HASTA", 13),

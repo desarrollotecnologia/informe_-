@@ -352,6 +352,7 @@ def render(datos: dict) -> str:
     critico = _suma(datos["criticos"])
     preventivo = _suma(datos["preventivos"])
     lote_kg = _suma(datos["lote"])
+    yv_kg = _suma(datos.get("yv") or [])
     sano_aprov = round(
         datos["kg_aprovechamientos"]
         - _suma(datos["vencidos"], "aprovechamiento")
@@ -404,6 +405,8 @@ def render(datos: dict) -> str:
     ]
     if mostrar_lote:
         semaforo.append(("#1d4f91", nombre_lote_especial(fecha_lote), _suma(datos["lote"], "cortes"), lote_kg, "Campaña de los lotes señalados. Se retira cuando se acaben."))
+    if yv_kg > 0:
+        semaforo.append(("#0f6e6e", "Lote YV", yv_kg, yv_kg, "Campaña de los lotes YV. Se queda en el indicador mientras tengan saldo."))
     semaforo.extend([
         ("#b8860b", "Amarillo · más de 8 y menos de 15 días", _suma(datos["preventivos"], "cortes"), preventivo, "Impulso comercial y pedidos programados."),
         ("#c2410c", "Naranja · más de 0 y menos de 8 días", _suma(datos["criticos"], "cortes"), critico, "Liquidación inmediata."),
@@ -577,14 +580,46 @@ def render(datos: dict) -> str:
     )
     tarjeta_yv = _kpi(
         "Lote YV",
-        "0 kg",
+        kg(yv_kg) + " kg",
         "Campaña",
-        "0,00 % de cortes · 0,00 % del total",
+        pct(yv_kg, cortes) + " de cortes · " + pct(yv_kg, total) + " del total",
         "#e7f6f4",
         "#0f6e6e",
         "#0f6e6e",
         ancho=ancho_kpi,
     )
+    yv_filas = []
+    for fila in datos.get("yv") or []:
+        yv_filas.append([
+            _esc(fila["corte"]),
+            kg(fila["kg"]),
+            pct(fila["kg"], yv_kg),
+            pct(fila["kg"], cortes),
+            pct(fila["kg"], total),
+        ])
+    if yv_filas:
+        yv_filas.append([
+            "<strong>Total del lote YV</strong>", f"<strong>{kg(yv_kg)}</strong>",
+            "<strong>100,00 %</strong>", f"<strong>{pct(yv_kg, cortes)}</strong>", f"<strong>{pct(yv_kg, total)}</strong>",
+        ])
+    encontrados = datos.get("lotes_yv") or []
+    pedidos = datos.get("lotes_yv_pedidos") or []
+    con_saldo = {item["codigo"] for item in encontrados}
+    sin_saldo = [codigo for codigo in pedidos if codigo not in con_saldo]
+    texto_yv = ""
+    if encontrados:
+        partes = ", ".join(f'{item["codigo"]} ({kg(item["kg"])} kg)' for item in encontrados)
+        texto_yv = f"{kg(yv_kg)} kg de cortes de los lotes YV que siguen en cava: {partes}."
+        if sin_saldo:
+            texto_yv += " Sin saldo en la vitrina: " + ", ".join(sin_saldo) + "."
+        texto_yv += " Estos kilos salen del verde para no contarse dos veces. El vencido de estos lotes se queda en rojo."
+    bloque_yv = ""
+    if yv_kg > 0:
+        bloque_yv = f"""
+  <tr class="corta"><td>
+        {_seccion("Lote YV", "Campaña de los lotes señalados", texto_yv, salto=True)}
+  {_tabla(["Corte", "kg", "% lote", "% cortes", "% total"], yv_filas)}
+  </td></tr>"""
     bloque_lote = ""
     if mostrar_lote:
         bloque_lote = f"""
@@ -707,6 +742,7 @@ def render(datos: dict) -> str:
   {bloque_franja("Amarillo · más de 8 y menos de 15 días", "#f8f1d4", "#8a6a12", datos["preventivos"], preventivo)}
   </td></tr>
   {bloque_lote}
+  {bloque_yv}
   <tr class="corta"><td>
   {_seccion("Subproductos y coproductos", "Qué se puede ofrecer por referencia", "Los subproductos salen de SIRT. Los coproductos son el stock real del Inventario de Subproductos. Carne industrial se muestra también en cero.", salto=True)}
   <div class="banda" style="background:#e7f5ee;">

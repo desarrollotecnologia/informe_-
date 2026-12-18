@@ -58,6 +58,8 @@ def _franja(fila: dict) -> str:
         return "vencido"
     if fila["campana"]:
         return "lote"
+    if fila.get("yv"):
+        return "yv"
     if dias is None:
         return "sano"
     if dias < 8:
@@ -86,6 +88,7 @@ def _leer_vista(cfg: Config, cur, hoy: date) -> list[dict]:
         """
     )
     marcados = set(cfg.lotes)
+    marcados_yv = set(cfg.lotes_yv)
     filas = []
     for corte, categoria, termico, lote, vence, produccion, kg in cur.fetchall():
         termico = _termico_nombre(termico)
@@ -103,6 +106,7 @@ def _leer_vista(cfg: Config, cur, hoy: date) -> list[dict]:
                 "kg": float(kg or 0),
                 "dias": dias,
                 "campana": bool(lote) and lote in marcados and es_corte,
+                "yv": bool(lote) and lote in marcados_yv and es_corte and lote not in marcados,
             }
         )
     return filas
@@ -267,7 +271,8 @@ def construir(cfg: Config, hoy: date | None = None) -> dict:
     criticos = de("critico", cortes) + de("critico", subproductos)
     preventivos = de("preventivo", cortes) + de("preventivo", subproductos)
     lote = de("lote", cortes)
-    for grupo in (vencidos, criticos, preventivos, lote):
+    yv = de("yv", cortes)
+    for grupo in (vencidos, criticos, preventivos, lote, yv):
         grupo.sort(key=lambda item: (-item["kg"], item["corte"]))
 
     sano_cortes = [fila for fila in cortes if fila["franja"] == "sano"]
@@ -276,12 +281,22 @@ def construir(cfg: Config, hoy: date | None = None) -> dict:
         {fila["codigo"] for fila in cortes if fila["campana"] and fila["franja"] == "lote" and fila["kg"] > 0},
         key=lambda codigo: (orden_lotes.get(codigo, 999), codigo),
     )
+    orden_yv = {codigo: i for i, codigo in enumerate(cfg.lotes_yv)}
+    kg_yv: dict[str, float] = defaultdict(float)
+    for fila in cortes:
+        if fila.get("yv") and fila["franja"] == "yv" and fila["kg"] > 0:
+            kg_yv[fila["codigo"]] += fila["kg"]
+    yv_lotes = [
+        {"codigo": codigo, "kg": round(peso, 3)}
+        for codigo, peso in sorted(kg_yv.items(), key=lambda item: (orden_yv.get(item[0], 999), item[0]))
+    ]
     maduros = [
         fila for fila in lineas
         if fila["termico"] == "Congelado"
         and fila["produccion"] is not None
         and fila["produccion"] < hoy - timedelta(days=cfg.dias_refrigerado)
         and not fila["campana"]
+        and not fila.get("yv")
     ]
 
     kg_cortes = _sumar(cortes)
@@ -303,6 +318,9 @@ def construir(cfg: Config, hoy: date | None = None) -> dict:
         "lote": lote,
         "lote_fecha": cfg.lote_especial,
         "lotes": lotes,
+        "yv": yv,
+        "lotes_yv": yv_lotes,
+        "lotes_yv_pedidos": list(cfg.lotes_yv),
         "sano_cortes_kg": _sumar(sano_cortes),
         "sano_cortes_sin_fecha": _sumar([fila for fila in sano_cortes if fila["vence"] is None]),
         "aprovechamientos": _agrupar(subproductos),

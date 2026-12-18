@@ -1,0 +1,10 @@
+# Lotes del indicador Lote YV. Una línea por código.
+# Solo entran los cortes. El vencido de estos lotes se queda en rojo.
+# Si un lote no tiene saldo, no suma. El indicador sigue visible.
+141226-CCF-1
+151226-CCF-1
+171226-CCF-1
+141226-CCF-1-P1
+151226-CCF-1-P1
+171226-CCF-1-P1
+171226-CCF-1-P2

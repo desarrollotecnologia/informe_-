@@ -83,6 +83,7 @@ def render_resumen(datos: dict) -> str:
     critico = _suma(datos["criticos"])
     preventivo = _suma(datos["preventivos"])
     lote_kg = _suma(datos["lote"])
+    yv_kg = _suma(datos.get("yv") or [])
     termico = datos["termico"]
     base_termico = round(sum(item["kg"] for item in termico), 3)
     hora = datos["generado"].strftime("%H:%M")
@@ -182,7 +183,7 @@ def render_resumen(datos: dict) -> str:
 <table role="presentation" width="100%" style="margin-top:6px;"><tr>
   {_tarjeta(ancho, "#1b4332", "#fff", "Inventario consolidado", f"{kg(total)} kg", "100,00 % del peso en cava", pad)}
   {_tarjeta(ancho, "#e7f0fa", "#1d4f91", nombre_lote_especial(fecha_lote), f"{kg(lote_kg)} kg", f"{pct(lote_kg, cortes)} de cortes · {pct(lote_kg, total)} del total", pad, nombre_lote_especial_html(fecha_lote))}
-  {_tarjeta(ancho, "#e7f6f4", "#0f6e6e", "Lote YV", "0 kg", "0,00 % de cortes · 0,00 % del total", pad)}
+  {_tarjeta(ancho, "#e7f6f4", "#0f6e6e", "Lote YV", f"{kg(yv_kg)} kg", f"{pct(yv_kg, cortes)} de cortes · {pct(yv_kg, total)} del total", pad)}
   {_tarjeta(ancho, "#f8f1d4", "#8a6a12", "Amarillo · más de 8 y menos de 15 días", f"{kg(preventivo)} kg", f"{pct(preventivo, cortes)} de cortes · {pct(preventivo, total)} del total", pad)}
   {_tarjeta(ancho, "#f8e8dc", "#c45c26", "Naranja · menos de 8 días", f"{kg(critico)} kg", f"{pct(critico, cortes)} de cortes · {pct(critico, total)} del total", pad)}
   {_tarjeta(ancho, "#fdecee", "#b42318", "Rojo · vencido", f"{kg(vencido)} kg", f"{pct(vencido, cortes)} de cortes · {pct(vencido, total)} del total", pad)}

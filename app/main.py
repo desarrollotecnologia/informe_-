@@ -61,6 +61,7 @@ def _texto(datos: dict) -> str:
         f"- Rojo, ya vencido: {kg(_suma(datos['vencidos']))} kg. Prioridad de retiro.",
         f"- Naranja, menos de 8 días: {kg(_suma(datos['criticos']))} kg. Liquidación inmediata.",
         f"- Lote especial: {kg(_suma(datos['lote']))} kg. Campaña de congelados.",
+        f"- Lote YV: {kg(_suma(datos.get('yv') or []))} kg. Campaña.",
         f"- Medias canales en inventario: {_canales(datos)}",
         f"- Animales en corrales: {_corrales(datos)}",
         f"- 10 % de compensación: {estudio['reses_10']} reses, {kg(estudio['kg_menor'])} kg. Cortes con menos de 200 kg.",
