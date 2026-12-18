@@ -611,7 +611,7 @@ def render(datos: dict) -> str:
         partes = ", ".join(f'{item["codigo"]} ({kg(item["kg"])} kg)' for item in encontrados)
         texto_yv = f"{kg(yv_kg)} kg de cortes de los lotes YV que siguen en cava: {partes}."
         if sin_saldo:
-            texto_yv += " Sin saldo en la vitrina: " + ", ".join(sin_saldo) + "."
+            texto_yv += " Sin cortes en este indicador: " + ", ".join(sin_saldo) + "."
         texto_yv += " Estos kilos salen del verde para no contarse dos veces. El vencido de estos lotes se queda en rojo."
     bloque_yv = ""
     if yv_kg > 0:
