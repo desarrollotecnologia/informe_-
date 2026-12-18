@@ -85,13 +85,10 @@ def _leer_vista(cfg: Config, cur, hoy: date) -> list[dict]:
         GROUP BY 1, 2, 3, 4, 5, 6
         """
     )
-    limite = hoy - timedelta(days=cfg.dias_refrigerado)
     marcados = set(cfg.lotes)
     filas = []
     for corte, categoria, termico, lote, vence, produccion, kg in cur.fetchall():
         termico = _termico_nombre(termico)
-        if termico == "Refrigerado" and (produccion is None or produccion < limite):
-            continue
         nombre = _ESPACIOS.sub(" ", (corte or "").strip()) or "Corte por identificar"
         es_corte = (categoria or "").startswith("Productos")
         dias = (vence - hoy).days if vence is not None else None
