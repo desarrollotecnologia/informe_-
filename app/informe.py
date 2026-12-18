@@ -41,8 +41,24 @@ def barra(parte: float, total: float, ancho: int = 16) -> str:
     return "█" * celdas + "░" * (ancho - celdas)
 
 
+_MESES_CORTOS = ("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
+
+
 def fecha_larga(dia: date) -> str:
     return f"{dia.day} de {MESES[dia.month - 1]} de {dia.year}"
+
+
+def nombre_lote_especial(fecha: date | None) -> str:
+    if not fecha:
+        return "Lote especial"
+    return f"Lote especial ({fecha.day} {_MESES_CORTOS[fecha.month - 1]})"
+
+
+def nombre_lote_especial_html(fecha: date | None) -> str:
+    if not fecha:
+        return "Lote especial"
+    marca = f"({fecha.day} {_MESES_CORTOS[fecha.month - 1]})"
+    return f'Lote especial <span style="text-transform:none">{marca}</span>'
 
 
 def _rango(filas: list[dict], vacio: str) -> str:
@@ -144,7 +160,7 @@ def _tabla(encabezados: list[str], filas: list[list[str]], tono: str = "claro") 
     return tabla
 
 
-def _kpi(titulo: str, valor: str, accion: str, pie: str, fondo: str, tinta: str, accion_color: str, relleno: bool = False, ancho: str = "25%") -> str:
+def _kpi(titulo: str, valor: str, accion: str, pie: str, fondo: str, tinta: str, accion_color: str, relleno: bool = False, ancho: str = "16.66%", titulo_html: str | None = None) -> str:
     if relleno:
         caja = f"background:{fondo};color:#fff;"
         etiqueta = "color:rgba(255,255,255,.82);"
@@ -155,14 +171,15 @@ def _kpi(titulo: str, valor: str, accion: str, pie: str, fondo: str, tinta: str,
         etiqueta = f"color:{tinta};"
         accion_estilo = f"color:{accion_color};font-weight:700;"
         pie_estilo = "color:#5f6f68;"
-    linea = f'<div style="margin-top:2px;font-size:13px;{accion_estilo}">{accion}</div>' if accion else ""
+    linea = f'<div style="margin-top:1px;font-size:11px;{accion_estilo}">{accion}</div>' if accion else ""
+    rotulo = titulo_html if titulo_html is not None else _esc(titulo)
     return f"""
-    <td width="{ancho}" valign="top" style="padding:0 6px;">
-      <div style="{caja}border-radius:14px;padding:8px 12px 8px;min-height:78px;">
-        <div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;{etiqueta}">{_esc(titulo)}</div>
-        <div style="margin-top:4px;font-size:24px;line-height:1;font-weight:800;letter-spacing:-.03em;">{_esc(valor)}</div>
+    <td width="{ancho}" valign="top" style="padding:0 3px;">
+      <div style="{caja}border-radius:12px;padding:6px 8px 6px;min-height:68px;">
+        <div style="font-size:9px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;line-height:1.2;{etiqueta}">{rotulo}</div>
+        <div style="margin-top:3px;font-size:18px;line-height:1;font-weight:800;letter-spacing:-.03em;">{_esc(valor)}</div>
         {linea}
-        <div style="margin-top:8px;font-size:11px;line-height:1.35;{pie_estilo}">{pie}</div>
+        <div style="margin-top:4px;font-size:10px;line-height:1.25;{pie_estilo}">{pie}</div>
       </div>
     </td>"""
 
@@ -386,7 +403,7 @@ def render(datos: dict) -> str:
         ("#1f7a4d", "Verde · 15 días o más", corriente_cortes, corriente_cava, "Inventario en orden. Verificar fechas al asignar pedidos."),
     ]
     if mostrar_lote:
-        semaforo.append(("#1d4f91", "Lote especial", _suma(datos["lote"], "cortes"), lote_kg, "Campaña de los lotes señalados. Se retira cuando se acaben."))
+        semaforo.append(("#1d4f91", nombre_lote_especial(fecha_lote), _suma(datos["lote"], "cortes"), lote_kg, "Campaña de los lotes señalados. Se retira cuando se acaben."))
     semaforo.extend([
         ("#b8860b", "Amarillo · más de 8 y menos de 15 días", _suma(datos["preventivos"], "cortes"), preventivo, "Impulso comercial y pedidos programados."),
         ("#c2410c", "Naranja · más de 0 y menos de 8 días", _suma(datos["criticos"], "cortes"), critico, "Liquidación inmediata."),
@@ -546,27 +563,36 @@ def render(datos: dict) -> str:
         nota_fecha = f" De los cortes corrientes, {kg(sin_fecha)} kg no tienen fecha de vencimiento en SIRT."
 
     logo = _logo()
-    ancho_kpi = "25%" if mostrar_lote else "33%"
-    tarjeta_lote = ""
-    if mostrar_lote:
-        tarjeta_lote = _kpi(
-            "Lote especial",
-            kg(lote_kg) + " kg",
-            "Campaña de congelados",
-            pct(lote_kg, cortes) + " de cortes · " + pct(lote_kg, total) + " del total",
-            "#e7f0fa",
-            "#1d4f91",
-            "#1d4f91",
-            ancho=ancho_kpi,
-        )
+    ancho_kpi = "16.66%"
+    tarjeta_lote = _kpi(
+        nombre_lote_especial(fecha_lote),
+        kg(lote_kg) + " kg",
+        "Campaña de congelados",
+        pct(lote_kg, cortes) + " de cortes · " + pct(lote_kg, total) + " del total",
+        "#e7f0fa",
+        "#1d4f91",
+        "#1d4f91",
+        ancho=ancho_kpi,
+        titulo_html=nombre_lote_especial_html(fecha_lote),
+    )
+    tarjeta_yv = _kpi(
+        "Lote YV",
+        "0 kg",
+        "Campaña",
+        "0,00 % de cortes · 0,00 % del total",
+        "#e7f6f4",
+        "#0f6e6e",
+        "#0f6e6e",
+        ancho=ancho_kpi,
+    )
     bloque_lote = ""
     if mostrar_lote:
         bloque_lote = f"""
   <tr class="corta"><td>
-        {_seccion("Lote especial", "Campaña de los lotes señalados", _texto_lote(datos, lote_kg, cortes, total, lote_txt), salto=True)}
+        {_seccion(nombre_lote_especial(fecha_lote), "Campaña de los lotes señalados", _texto_lote(datos, lote_kg, cortes, total, lote_txt), salto=True)}
   {_tabla(["Corte", "Volumen relativo", "kg", "% lote", "% cortes", "% total"], lote_filas or [["Sin saldo", "", "0", "0,00 %", "0,00 %", "0,00 %"]])}
   <p class="bajada">{combo}</p>
-  {_seccion("Lote especial", "Composición completa", "Orden de mayor a menor. Estos kilos salen del resto de las franjas para no contarse dos veces. El indicador desaparece cuando estos lotes ya no tengan saldo.")}
+  {_seccion(nombre_lote_especial(fecha_lote), "Composición completa", "Orden de mayor a menor. Estos kilos salen del resto de las franjas para no contarse dos veces. El indicador desaparece cuando estos lotes ya no tengan saldo.")}
   {_tabla(["Referencia", "kg", "% lote", "% cortes", "% total"], lote_completo)}
   </td></tr>"""
 
@@ -644,8 +670,10 @@ def render(datos: dict) -> str:
   </section>
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:12px;"><tr>
     {_kpi("Inventario consolidado", kg(total) + " kg", "", "100,00 % del peso en cava", "#1b4332", "#ffffff", "#ffffff", True, ancho_kpi)}
-    {_kpi("Naranja · menos de 8 días", kg(critico) + " kg", "Liquidación inmediata", pct(critico, cortes) + " de cortes · " + pct(critico, total) + " del total", "#f8e8dc", "#c45c26", "#b42318", ancho=ancho_kpi)}
     {tarjeta_lote}
+    {tarjeta_yv}
+    {_kpi("Amarillo · más de 8 y menos de 15 días", kg(preventivo) + " kg", "Impulso comercial", pct(preventivo, cortes) + " de cortes · " + pct(preventivo, total) + " del total", "#f8f1d4", "#8a6a12", "#8a6a12", ancho=ancho_kpi)}
+    {_kpi("Naranja · menos de 8 días", kg(critico) + " kg", "Liquidación inmediata", pct(critico, cortes) + " de cortes · " + pct(critico, total) + " del total", "#f8e8dc", "#c45c26", "#b42318", ancho=ancho_kpi)}
     {_kpi("Rojo · vencido", kg(vencido) + " kg", "Retiro de venta", pct(vencido, cortes) + " de cortes · " + pct(vencido, total) + " del total", "#fdecee", "#b42318", "#b42318", ancho=ancho_kpi)}
   </tr></table>
   {_canales_corrales(datos)}

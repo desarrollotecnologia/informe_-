@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from app.informe import _esc, _logo, fecha_larga, kg, pct
+from app.informe import _esc, _logo, fecha_larga, kg, nombre_lote_especial, nombre_lote_especial_html, pct
 from app.vitrina import clave_nombre, ficha_tecnica
 
 
@@ -63,11 +63,12 @@ def _banda(titulo: str, meta: str, kilos: str, fondo: str, tinta: str) -> str:
     )
 
 
-def _tarjeta(ancho: str, fondo: str, tinta: str, titulo: str, valor: str, pie: str, pad: str) -> str:
-    return f"""<td width="{ancho}" style="{pad}"><div style="background:{fondo};color:{tinta};border-radius:12px;padding:5px 8px;">
-    <div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;">{titulo}</div>
-    <div style="font-size:20px;font-weight:800;">{valor}</div>
-    <div style="font-size:11px;">{pie}</div>
+def _tarjeta(ancho: str, fondo: str, tinta: str, titulo: str, valor: str, pie: str, pad: str, titulo_html: str | None = None) -> str:
+    rotulo = titulo_html if titulo_html is not None else _esc(titulo)
+    return f"""<td width="{ancho}" style="{pad}"><div style="background:{fondo};color:{tinta};border-radius:12px;padding:4px 6px;">
+    <div style="font-size:8.5px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;line-height:1.15;">{rotulo}</div>
+    <div style="font-size:16px;font-weight:800;line-height:1.1;">{valor}</div>
+    <div style="font-size:9px;line-height:1.2;">{pie}</div>
   </div></td>"""
 
 
@@ -141,14 +142,9 @@ def render_resumen(datos: dict) -> str:
 
     copro_txt = " · ".join(f'{_esc(item["producto"])} {kg(item["kg"])}' for item in datos["coproductos"]) or "Sin saldo de coproductos."
     logo = _logo()
-    mostrar_lote = lote_kg > 0 and bool(datos.get("lotes"))
-    tarjeta_lote = ""
-    if mostrar_lote:
-        tarjeta_lote = _tarjeta(
-            "25%", "#e7f0fa", "#1d4f91", "Lote especial", f"{kg(lote_kg)} kg",
-            f"{pct(lote_kg, cortes)} de cortes · {pct(lote_kg, total)} del total",
-            "padding:0 6px;",
-        )
+    fecha_lote = datos.get("lote_fecha")
+    ancho = "16.66%"
+    pad = "padding:0 3px;"
 
     return f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
@@ -184,10 +180,12 @@ def render_resumen(datos: dict) -> str:
 <h2>PORTAFOLIO COMERCIAL - VITRINA COLBEEF</h2>
 <p class="bajada">Corte del {fecha_larga(datos["hoy"])} · {hora}. {_esc(prioridad)} Los coproductos no entran en el estado térmico.</p>
 <table role="presentation" width="100%" style="margin-top:6px;"><tr>
-  {_tarjeta("25%", "#1b4332", "#fff", "Inventario consolidado", f"{kg(total)} kg", "100,00 % del peso en cava", "padding-right:6px;")}
-  {_tarjeta("25%", "#f8e8dc", "#c45c26", "Naranja · menos de 8 días", f"{kg(critico)} kg", f"{pct(critico, cortes)} de cortes · {pct(critico, total)} del total", "padding:0 6px;")}
-  {tarjeta_lote}
-  {_tarjeta("25%", "#fdecee", "#b42318", "Rojo · vencido", f"{kg(vencido)} kg", f"{pct(vencido, cortes)} de cortes · {pct(vencido, total)} del total", "padding-left:6px;")}
+  {_tarjeta(ancho, "#1b4332", "#fff", "Inventario consolidado", f"{kg(total)} kg", "100,00 % del peso en cava", pad)}
+  {_tarjeta(ancho, "#e7f0fa", "#1d4f91", nombre_lote_especial(fecha_lote), f"{kg(lote_kg)} kg", f"{pct(lote_kg, cortes)} de cortes · {pct(lote_kg, total)} del total", pad, nombre_lote_especial_html(fecha_lote))}
+  {_tarjeta(ancho, "#e7f6f4", "#0f6e6e", "Lote YV", "0 kg", "0,00 % de cortes · 0,00 % del total", pad)}
+  {_tarjeta(ancho, "#f8f1d4", "#8a6a12", "Amarillo · más de 8 y menos de 15 días", f"{kg(preventivo)} kg", f"{pct(preventivo, cortes)} de cortes · {pct(preventivo, total)} del total", pad)}
+  {_tarjeta(ancho, "#f8e8dc", "#c45c26", "Naranja · menos de 8 días", f"{kg(critico)} kg", f"{pct(critico, cortes)} de cortes · {pct(critico, total)} del total", pad)}
+  {_tarjeta(ancho, "#fdecee", "#b42318", "Rojo · vencido", f"{kg(vencido)} kg", f"{pct(vencido, cortes)} de cortes · {pct(vencido, total)} del total", pad)}
 </tr></table>
 <table role="presentation" width="100%" style="margin-top:4px;"><tr>
   <td width="50%" style="padding-right:6px;"><div style="background:#e7efe9;border-radius:12px;padding:5px 8px;">
@@ -234,7 +232,7 @@ def render_resumen(datos: dict) -> str:
     <table class="datos"><thead><tr><th style="text-align:left;">Producto</th><th style="text-align:right;">kg</th></tr></thead><tbody>{_filas_kg(_top(_nombres(datos["aprovechamientos"]), 4, "Resto de subproductos"))}</tbody></table>
   </td>
   <td width="34%" style="padding-left:6px;vertical-align:top;">
-    {_banda("Lote especial", "Cinco cortes de mayor peso", f"{kg(lote_kg)} kg", "#e7f0fa", "#1d4f91")}
+    {_banda(nombre_lote_especial(fecha_lote), "Cinco cortes de mayor peso", f"{kg(lote_kg)} kg", "#e7f0fa", "#1d4f91")}
     <table class="datos"><thead><tr><th style="text-align:left;">Producto</th><th style="text-align:right;">kg</th></tr></thead><tbody>{_filas_kg(_top(_nombres(datos["lote"]), 5, "Resto del lote"))}</tbody></table>
     <div style="margin-top:4px;">{_banda("Coproductos", "Inventario de Subproductos", f"{kg(copro)} kg", "#e7f0fa", "#1d4f91")}</div>
     <p class="bloque-ayuda" style="margin:0;color:#1c2b24;font-size:12px;">{copro_txt}</p>
